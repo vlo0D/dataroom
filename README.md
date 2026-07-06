@@ -1,32 +1,58 @@
-# React + TypeScript + Vite
+# Data Room MVP
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A browser-based data room SPA — organize PDF files in folders, view them in-app, search by name. No server, no auth. Built as a take-home project.
 
-Currently, two official plugins are available:
+## Setup & Run
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Requirements**: Node.js 20+
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev       # dev server at http://localhost:5173
+npm run build     # production build → dist/
+npm run lint      # oxlint
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Design Decisions
+
+### Storage: IndexedDB behind a contract
+
+All data (folder/file metadata + PDF blobs) lives in the browser's IndexedDB, accessed exclusively through the `DataStore` interface (`src/lib/storage.ts`). Components never touch IndexedDB directly. Swapping the backend (e.g. to a remote API or in-memory mock) requires changing only the singleton in `src/lib/store.ts`.
+
+### Navigation: state-based, no router
+
+The current folder is `currentFolderId: string | null` in `App` state (`null` = root). Clicking a folder sets the ID; breadcrumbs navigate to an ancestor. No URL routing — deep-linking to a folder is a known limitation (see below).
+
+### Duplicate name policy (deliberate split)
+
+- **Folders / typed names**: blocked with inline validation. Creating or renaming a folder to a name that already exists in the same parent is rejected with an error message. The user is making an intentional choice and should be informed.
+- **Uploaded files**: auto-deduped silently with a numeric suffix (`report.pdf` → `report (1).pdf`). File names come from the OS, not from the user's typing, so silently keeping both is the least-surprising behavior. A toast reports the applied name if it was changed.
+
+### PDF extension on rename
+
+Renaming a file strips `.pdf` from the input field (so the user edits just the base name) and re-appends `.pdf` on save. The extension cannot be removed — files are always `.pdf`.
+
+### PDF viewing: native iframe
+
+PDFs open in a full-window `<Dialog>` with a native `<iframe src={objectURL}>`. An object URL is created when the viewer opens and revoked on close to avoid memory leaks. `react-pdf` was not adopted — the native approach requires zero additional dependencies and handles all MVP needs.
+
+### Drag-and-drop: app-wide overlay
+
+A single window-level listener (`UploadDropzone`) handles drag events globally. Only files dragged in are recognized; other drag operations are ignored.
+
+### State machine (no boolean soup)
+
+All list views use an explicit `status: 'idle' | 'loading' | 'ready' | 'error'` union. The loading skeleton appears before data arrives, preventing an "empty state flash" on load.
+
+### Delete safety (E7)
+
+When a node is deleted, the app checks whether the current folder or any of its ancestors was deleted. If so, it navigates to the nearest surviving ancestor (falling back to root).
+
+## Known Limitations
+
+- **No pagination / virtualization** — folders with thousands of items may slow the UI. The take-home scope is modest; adding a virtual list is a clear follow-up.
+- **No deep-linking** — refreshing the page always starts at root. Adding a router (e.g. `react-router`) is the path forward if URL-addressable folders are needed.
+- **Single Data Room** — the root (`parentId === null`) is the one data room. Multi-room support would require a top-level entity and auth.
+- **PDF only** — non-PDF files are rejected at upload time (validated by extension + MIME type).
+- **No automated tests** — validation is manual end-to-end. Unit tests for pure helpers (`lib/file.ts`, `lib/tree.ts`) and integration tests via a mock `DataStore` are the obvious next additions.
+- **Local storage only** — data lives in the browser's IndexedDB; clearing browser data wipes everything.
