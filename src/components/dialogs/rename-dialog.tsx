@@ -28,8 +28,10 @@ export function RenameDialog({
 }: RenameDialogProps) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
+  const [touched, setTouched] = useState(false)
 
   useEffect(() => {
+    setTouched(false)
     if (open && node) {
       const displayName =
         node.type === 'file'
@@ -52,8 +54,12 @@ export function RenameDialog({
     siblingNames.some((n) => n.toLowerCase() === finalName.toLowerCase())
   const unchanged = finalName.toLowerCase() === node.name.toLowerCase()
   const canConfirm = !isEmpty && !isDuplicate && !busy && !unchanged
+  const showError = touched && !busy
+  const showEmptyError = showError && isEmpty
+  const showDuplicateError = showError && isDuplicate
 
   const handleConfirm = async () => {
+    setTouched(true)
     if (!canConfirm) return
     setBusy(true)
     try {
@@ -76,18 +82,21 @@ export function RenameDialog({
             <Input
               autoFocus
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value)
+                setTouched(true)
+              }}
               onKeyDown={(e) => e.key === 'Enter' && void handleConfirm()}
-              aria-invalid={isDuplicate}
+              aria-invalid={showDuplicateError}
             />
             {node.type === 'file' && (
               <span className="shrink-0 text-sm text-muted-foreground">.pdf</span>
             )}
           </div>
-          {isEmpty && (
+          {showEmptyError && (
             <p className="text-xs text-destructive">Name cannot be empty.</p>
           )}
-          {isDuplicate && (
+          {showDuplicateError && (
             <p className="text-xs text-destructive">
               &quot;{finalName}&quot; already exists here.
             </p>

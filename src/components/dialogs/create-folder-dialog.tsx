@@ -24,9 +24,11 @@ export function CreateFolderDialog({
 }: CreateFolderDialogProps) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
+  const [touched, setTouched] = useState(false)
 
   useEffect(() => {
-    if (open) setName('')
+    setName('')
+    setTouched(false)
   }, [open])
 
   const trimmed = name.trim()
@@ -35,8 +37,12 @@ export function CreateFolderDialog({
     !isEmpty &&
     siblingNames.some((n) => n.toLowerCase() === trimmed.toLowerCase())
   const canConfirm = !isEmpty && !isDuplicate && !busy
+  const showError = touched && !busy
+  const showEmptyError = showError && isEmpty
+  const showDuplicateError = showError && isDuplicate
 
   const handleConfirm = async () => {
+    setTouched(true)
     if (!canConfirm) return
     setBusy(true)
     try {
@@ -59,14 +65,17 @@ export function CreateFolderDialog({
             autoFocus
             placeholder="Folder name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value)
+              setTouched(true)
+            }}
             onKeyDown={(e) => e.key === 'Enter' && void handleConfirm()}
-            aria-invalid={isDuplicate}
+            aria-invalid={showDuplicateError}
           />
-          {isEmpty && name.length > 0 && (
+          {showEmptyError && (
             <p className="text-xs text-destructive">Name cannot be empty.</p>
           )}
-          {isDuplicate && (
+          {showDuplicateError && (
             <p className="text-xs text-destructive">
               A folder named &quot;{trimmed}&quot; already exists here.
             </p>
