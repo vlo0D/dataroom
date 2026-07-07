@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { EmptyState } from '@/components/content/empty-state'
 import { ErrorState } from '@/components/content/error-state'
 import { LoadingState } from '@/components/content/loading-state'
-import { NodeGrid } from '@/components/content/node-grid'
+import { NodeSection } from '@/components/content/node-section'
 import type { Node } from '@/types'
 
 type Status = 'idle' | 'loading' | 'ready' | 'error'
@@ -51,12 +51,25 @@ export function FolderView({
     )
   }
 
+  const folders = nodes.filter((node) => node.type === 'folder')
+  const files = nodes.filter((node) => node.type === 'file')
+
   return (
-    <NodeGrid
-      nodes={nodes}
-      onNavigate={onNavigate}
-      onRename={onRename}
-      onDelete={onDelete}
-    />
+    <div className="flex flex-col gap-6">
+      <NodeSection
+        title="Folders"
+        nodes={folders}
+        onNavigate={onNavigate}
+        onRename={onRename}
+        onDelete={onDelete}
+      />
+      <NodeSection
+        title="Files"
+        nodes={files}
+        onNavigate={onNavigate}
+        onRename={onRename}
+        onDelete={onDelete}
+      />
+    </div>
   )
 }

@@ -1,5 +1,5 @@
 import { Loader2Icon } from 'lucide-react'
-import { NodeGrid } from '@/components/content/node-grid'
+import { NodeSection } from '@/components/content/node-section'
 import { EmptyState } from '@/components/content/empty-state'
 import type { Node } from '@/types'
 
@@ -39,20 +39,33 @@ export function SearchResults({
     )
   }
 
+  const folders = results.filter((node) => node.type === 'folder')
+  const files = results.filter((node) => node.type === 'file')
+  const getSubtitle = (node: Node) => {
+    if (!node.parentId) return 'Data Room'
+    return breadcrumbLabels.get(node.parentId) ?? 'Data Room'
+  }
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">
         {results.length} result{results.length !== 1 ? 's' : ''}
       </p>
-      <NodeGrid
-        nodes={results}
+      <NodeSection
+        title="Folders"
+        nodes={folders}
         onNavigate={onNavigate}
         onRename={onRename}
         onDelete={onDelete}
-        getSubtitle={(node) => {
-          if (!node.parentId) return 'Data Room'
-          return breadcrumbLabels.get(node.parentId) ?? 'Data Room'
-        }}
+        getSubtitle={getSubtitle}
+      />
+      <NodeSection
+        title="Files"
+        nodes={files}
+        onNavigate={onNavigate}
+        onRename={onRename}
+        onDelete={onDelete}
+        getSubtitle={getSubtitle}
       />
     </div>
   )

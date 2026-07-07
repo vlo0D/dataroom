@@ -1,6 +1,6 @@
-import { FileIcon, FolderIcon } from 'lucide-react'
+import { FileTextIcon, FolderIcon } from 'lucide-react'
 import { NodeActionsMenu } from '@/components/content/node-actions-menu'
-import { formatSize } from '@/lib/file'
+import { fileTypeLabel, formatSize } from '@/lib/file'
 import { cn } from '@/lib/utils'
 import type { Node } from '@/types'
 
@@ -28,13 +28,16 @@ export function NodeCard({ node, subtitle, onClick, onRename, onDelete }: NodeCa
       )}
     >
       <div className="flex items-start justify-between gap-1">
-        <div className={cn('rounded-lg p-2', isFolder ? 'bg-primary/10' : 'bg-muted')}>
-          {isFolder ? (
-            <FolderIcon className="size-5 text-primary" />
-          ) : (
-            <FileIcon className="size-5 text-muted-foreground" />
-          )}
-        </div>
+        {isFolder ? (
+          <FolderIcon className="size-9 fill-primary text-primary" strokeWidth={1.5} />
+        ) : (
+          <div className="relative">
+            <FileTextIcon className="size-9 text-muted-foreground" strokeWidth={1.5} />
+            <span className="absolute -bottom-0.5 -right-1.5 rounded bg-primary px-1 text-[9px] font-semibold uppercase leading-normal tracking-wide text-primary-foreground">
+              {fileTypeLabel(node)}
+            </span>
+          </div>
+        )}
         <div className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
           <NodeActionsMenu onRename={onRename} onDelete={onDelete} />
         </div>
