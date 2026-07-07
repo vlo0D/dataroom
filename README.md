@@ -19,9 +19,11 @@ npm run lint      # oxlint
 
 All data (folder/file metadata + PDF blobs) lives in the browser's IndexedDB, accessed exclusively through the `DataStore` interface (`src/lib/storage.ts`). Components never touch IndexedDB directly. Swapping the backend (e.g. to a remote API or in-memory mock) requires changing only the singleton in `src/lib/store.ts`.
 
-### Navigation: state-based, no router
+### Navigation: URL-based via react-router
 
-The current folder is `currentFolderId: string | null` in `App` state (`null` = root). Clicking a folder sets the ID; breadcrumbs navigate to an ancestor. No URL routing — deep-linking to a folder is a known limitation (see below).
+The open folder is reflected in the URL (`/` = root, `/folders/:id` = subfolder), derived from `useParams()` in `AppContent`. Clicking a folder, following a breadcrumb, or clicking a search result all call `useNavigate()`, which writes to browser history. This gives browser Back/Forward and deep-linking for free.
+
+`react-router-dom` was added deliberately — state-based navigation cannot provide URL-addressable folders or Back/Forward without reinventing the router. `vercel.json` adds a SPA rewrite so deep-link refreshes are served `index.html` instead of 404ing. Deep-link resolution handles invalid or file IDs by redirecting to the nearest existing ancestor (or root) with a toast; a loading state is held until the store resolves to avoid premature redirects on cold start.
 
 ### Duplicate name policy (deliberate split)
 
@@ -51,7 +53,6 @@ When a node is deleted, the app checks whether the current folder or any of its 
 ## Known Limitations
 
 - **No pagination / virtualization** — folders with thousands of items may slow the UI. The take-home scope is modest; adding a virtual list is a clear follow-up.
-- **No deep-linking** — refreshing the page always starts at root. Adding a router (e.g. `react-router`) is the path forward if URL-addressable folders are needed.
 - **Single Data Room** — the root (`parentId === null`) is the one data room. Multi-room support would require a top-level entity and auth.
 - **PDF only** — non-PDF files are rejected at upload time (validated by extension + MIME type).
 - **No automated tests** — validation is manual end-to-end. Unit tests for pure helpers (`lib/file.ts`, `lib/tree.ts`) and integration tests via a mock `DataStore` are the obvious next additions.

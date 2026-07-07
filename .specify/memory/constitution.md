@@ -49,6 +49,11 @@ at every checkpoint.
 - **Dependencies are earned**: a new library is added only when it clearly beats
   what the stack already provides (e.g. `react-pdf` only if the native
   `<iframe>` viewer proves insufficient).
+- **Router exception (ratified v1.1.0)**: the MVP defaulted to state-based
+  navigation with no router. For URL-addressable folders, browser Back/Forward,
+  and deep-linking, `react-router-dom` is a justified addition — these
+  requirements cannot be met without history integration. This override is
+  deliberate and permanent for any feature that requires URL navigation.
 
 ## Development Workflow
 
@@ -68,4 +73,4 @@ control, a component reaching into storage directly) must be called out
 explicitly and justified in review before merge. Simplicity and the graded
 priorities — UX, then polish, then code quality — are the tie-breakers.
 
-**Version**: 1.0.0 | **Ratified**: 2026-07-06 | **Last Amended**: 2026-07-06
+**Version**: 1.1.0 | **Ratified**: 2026-07-06 | **Last Amended**: 2026-07-07

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { Toaster } from '@/components/ui/sonner'
 import { DeleteConfirmDialog } from '@/components/dialogs/delete-confirm-dialog'
@@ -26,9 +27,23 @@ type DialogState =
   | { type: 'delete'; node: Node; descendantCount: number }
   | { type: 'view-pdf'; node: Node }
 
-function App() {
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<AppContent />} />
+      <Route path="/folders/:folderId" element={<AppContent />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
+
+function AppContent() {
+  const { folderId } = useParams<{ folderId?: string }>()
+  const navigate = useNavigate()
   const store = useDataStore()
-  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null)
+
+  const currentFolderId = folderId ?? null
+
   const [searchQuery, setSearchQuery] = useState('')
   const [dialog, setDialog] = useState<DialogState>({ type: 'none' })
   const [parentLabels, setParentLabels] = useState<Map<string, string>>(new Map())
@@ -39,6 +54,30 @@ function App() {
   const crumbs = useBreadcrumbs(currentFolderId)
   const { results: searchResults, status: searchStatus, refresh: refreshSearch } = useSearch(searchQuery)
   const { uploading, upload } = useUpload(currentFolderId, nodes, refresh)
+
+  // Deep-link validation: after contents load, ensure folderId resolves to a real folder.
+  // Waits for status !== 'loading' so we never redirect on a cold store open (N5).
+  const validatedIdRef = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (status === 'loading' || status === 'idle') return
+    if (validatedIdRef.current === currentFolderId) return
+    validatedIdRef.current = currentFolderId
+    if (!currentFolderId) return
+
+    void (async () => {
+      const node = await store.getNode(currentFolderId)
+      if (node?.type === 'folder') return
+
+      // Not a folder (missing or a file) — find nearest existing folder ancestor.
+      const target = await nearestFolderAncestor(node ?? null, store)
+      toast.error(node ? 'That item is a file, not a folder.' : 'Folder not found.')
+      if (target) {
+        navigate(`/folders/${target}`, { replace: true })
+      } else {
+        navigate('/', { replace: true })
+      }
+    })()
+  }, [currentFolderId, status, store, navigate])
 
   // Resolve parent folder labels for search result subtitles
   useEffect(() => {
@@ -64,14 +103,28 @@ function App() {
 
   const closeDialog = useCallback(() => setDialog({ type: 'none' }), [])
 
-  const handleNavigate = useCallback((node: Node) => {
-    if (node.type === 'folder') {
-      setCurrentFolderId(node.id)
-      setSearchQuery('')
-    } else if (node.blobKey) {
-      setDialog({ type: 'view-pdf', node })
-    }
-  }, [])
+  const navigateToFolder = useCallback(
+    (id: string | null) => {
+      if (id) {
+        navigate(`/folders/${id}`)
+      } else {
+        navigate('/')
+      }
+    },
+    [navigate],
+  )
+
+  const handleNavigate = useCallback(
+    (node: Node) => {
+      if (node.type === 'folder') {
+        navigateToFolder(node.id)
+        setSearchQuery('')
+      } else if (node.blobKey) {
+        setDialog({ type: 'view-pdf', node })
+      }
+    },
+    [navigateToFolder],
+  )
 
   const handleRename = useCallback(
     async (node: Node) => {
@@ -125,14 +178,19 @@ function App() {
       const affectsCurrentView = id === currentFolderId || crumbIds.includes(id)
       if (affectsCurrentView) {
         const surviving = await findSurvivingAncestor(id, crumbs, store)
-        setCurrentFolderId(surviving)
+        // replace so Back doesn't return to the deleted folder (FR-119, N6)
+        if (surviving) {
+          navigate(`/folders/${surviving}`, { replace: true })
+        } else {
+          navigate('/', { replace: true })
+        }
       } else {
         refresh()
       }
 
       if (isSearching) refreshSearch()
     },
-    [store, currentFolderId, crumbs, refresh, isSearching, refreshSearch],
+    [store, currentFolderId, crumbs, refresh, isSearching, refreshSearch, navigate],
   )
 
   const handleUpload = useCallback(
@@ -157,7 +215,7 @@ function App() {
           <Toolbar
             crumbs={crumbs}
             uploading={uploading}
-            onNavigate={setCurrentFolderId}
+            onNavigate={navigateToFolder}
             onNewFolder={() => setDialog({ type: 'create-folder' })}
             onUpload={handleUpload}
           />
@@ -288,4 +346,16 @@ async function findSurvivingAncestor(
   return null
 }
 
-export default App
+async function nearestFolderAncestor(
+  node: Node | null,
+  store: DataStore,
+): Promise<string | null> {
+  let parentId = node?.parentId ?? null
+  while (parentId !== null) {
+    const parent = await store.getNode(parentId)
+    if (!parent) break
+    if (parent.type === 'folder') return parentId
+    parentId = parent.parentId
+  }
+  return null
+}

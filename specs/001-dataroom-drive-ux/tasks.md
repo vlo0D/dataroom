@@ -61,31 +61,31 @@ is manual end-to-end against the acceptance scenarios + `npm run lint` +
 
 ## Phase C — US3: URL navigation (P2)
 
-- [ ] T112 [US3] Add `react-router` (react-router-dom) to `package.json`; wrap
+- [X] T112 [US3] Add `react-router` (react-router-dom) to `package.json`; wrap
   the app in `BrowserRouter` in `src/main.tsx`.
-- [ ] T113 [US3] Define routes: `/` (root), `/folders/:folderId` (folder),
+- [X] T113 [US3] Define routes: `/` (root), `/folders/:folderId` (folder),
   catch-all → redirect `/` (N7/N8). Derive `currentFolderId` in `src/App.tsx`
   from `useParams()` instead of `useState` (FR-114).
-- [ ] T114 [US3] Convert navigation actions to `useNavigate()`:
+- [X] T114 [US3] Convert navigation actions to `useNavigate()`:
   `handleNavigate` (folder → push `/folders/:id`), breadcrumb clicks, and search
   folder-result clicks (FR-115/118). Update `toolbar.tsx` / `breadcrumbs.tsx`
   callbacks accordingly.
-- [ ] T115 [US3] Deep-link resolution: after the store read resolves, if
+- [X] T115 [US3] Deep-link resolution: after the store read resolves, if
   `:folderId` is missing or is not a folder, redirect to
   `nearestExistingAncestor` (or root) with a toast; show existing loading state
   until resolved — no premature redirect on cold load (FR-116/117, N4/N5).
-- [ ] T116 [US3] Delete-current-folder redirect uses `navigate(target, { replace:
+- [X] T116 [US3] Delete-current-folder redirect uses `navigate(target, { replace:
   true })` so Back skips the deleted folder (FR-119, N6). Preserve E7 behavior.
-- [ ] T117 [P] [US3] Add Vercel SPA rewrite (`vercel.json`) so deep folder URLs
+- [X] T117 [P] [US3] Add Vercel SPA rewrite (`vercel.json`) so deep folder URLs
   serve `index.html` and don't 404 on refresh (FR-120).
-- [ ] T118 [US3] Checkpoint: lint + build clean; manual pass of US3 acceptance
+- [X] T118 [US3] Checkpoint: lint + build clean; manual pass of US3 acceptance
   scenarios 1–8, including deep-link refresh and Back/Forward.
 
 ## Phase D — Polish & regression
 
-- [ ] T119 [POLISH] Full regression pass: existing MVP flows (CRUD, upload,
+- [X] T119 [POLISH] Full regression pass: existing MVP flows (CRUD, upload,
   viewer, search, E1–E16) unaffected (SC-106).
-- [ ] T120 [POLISH] Verify deployed Vercel URL reproduces US1–US3 including
+- [X] T120 [POLISH] Verify deployed Vercel URL reproduces US1–US3 including
   deep-link refresh (SC-105). Update README (nav is now URL-based; remove the
   "no deep-linking" known-limitation entry).
 
